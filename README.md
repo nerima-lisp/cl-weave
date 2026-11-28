@@ -60,7 +60,7 @@ As a flake input, pin a release tag rather than following the default branch:
 ```nix
 # flake.nix
 inputs.cl-weave = {
-  url = "github:nerima-lisp/cl-weave/v1.6.0";
+  url = "github:nerima-lisp/cl-weave/v1.7.0";
   inputs.nixpkgs.follows = "nixpkgs";
 };
 ```
