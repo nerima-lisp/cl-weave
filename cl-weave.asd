@@ -153,6 +153,7 @@
    (:file "isolation-test")
    (:file "helpers-property")
    (:file "property-generators-test")
+   (:file "property-rng-test")
    (:file "property-generators-shrinking-test")
    (:file "property-runner-shrinking-test")
    (:file "property-runner-environment-test")
