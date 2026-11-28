@@ -144,22 +144,53 @@
 (defun property-seed ()
   (environment-integer "CL_WEAVE_PROPERTY_SEED" *property-seed*))
 
-(defconstant +property-rng-modulus+ 2147483648)
+;; SplitMix64 (Steele, Lea and Flood, 2014). The generator this replaced was an
+;; LCG modulo 2^31: with a power-of-two modulus the low k bits cycle with period
+;; 2^k, so reducing its output modulo an even limit locked values into short
+;; cycles.
+(defconstant +property-rng-word-bits+ 64)
+
+(defconstant +property-rng-increment+ #x9E3779B97F4A7C15)
+
+(defconstant +property-rng-mix-1+ #xBF58476D1CE4E5B9)
+
+(defconstant +property-rng-mix-2+ #x94D049BB133111EB)
+
+(defmacro property-rng-wrap (form)
+  `(ldb (byte +property-rng-word-bits+ 0) ,form))
 
 (defun make-property-rng-from-seed (seed)
-  (make-property-rng :state (mod (abs seed) +property-rng-modulus+)))
+  (make-property-rng :state (property-rng-wrap (abs seed))))
 
-(defconstant +property-rng-multiplier+ 1103515245)
-
-(defconstant +property-rng-increment+ 12345)
+(defun property-rng-next-word (rng)
+  (let ((z (setf (property-rng-state rng)
+                 (property-rng-wrap
+                  (+ (the (unsigned-byte 64) (property-rng-state rng))
+                     +property-rng-increment+)))))
+    (declare (type (unsigned-byte 64) z))
+    (setf z (property-rng-wrap (* (logxor z (ash z -30)) +property-rng-mix-1+)))
+    (setf z (property-rng-wrap (* (logxor z (ash z -27)) +property-rng-mix-2+)))
+    (logxor z (ash z -31))))
 
 (defun property-random-below (rng limit)
   (when (<= limit 0)
     (error "cl-weave: random limit must be positive, got ~S." limit))
-  (setf (property-rng-state rng)
-        (mod (+ (* (property-rng-state rng) +property-rng-multiplier+) +property-rng-increment+)
-             +property-rng-modulus+))
-  (mod (property-rng-state rng) limit))
+  ;; Rejection sampling over enough 64-bit words to cover LIMIT: discarding the
+  ;; first (RANGE mod LIMIT) draws leaves a whole number of multiples of LIMIT,
+  ;; so the final reduction is exactly uniform. Multiply-high would need the
+  ;; same rejection step to be unbiased and a wider product for bignum limits;
+  ;; this keeps one path for every limit size.
+  (let* ((words (max 1 (ceiling (integer-length (1- limit))
+                                +property-rng-word-bits+)))
+         (range (ash 1 (* words +property-rng-word-bits+)))
+         (reject-below (mod range limit)))
+    (loop
+      (let ((draw 0))
+        (loop repeat words
+              do (setf draw (logior (ash draw +property-rng-word-bits+)
+                                    (property-rng-next-word rng))))
+        (when (>= draw reject-below)
+          (return (mod draw limit)))))))
 
 (defun integer-shrink-candidates (value min max)
   (declare (type integer value min max))

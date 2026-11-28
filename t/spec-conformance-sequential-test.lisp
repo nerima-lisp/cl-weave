@@ -15,6 +15,15 @@
 (defun conformance-abstraction (sut) (list 'x (first sut)))
 (defun conformance-inc (sut) (incf (first sut)))
 
+(defun expect-idle-steps-then-bug-trace (summary)
+  "SUMMARY is the initial state, one or more idle steps, then the buggy INC step."
+  (expect (first summary) :to-equal '(nil nil (x 0)))
+  (expect (every (lambda (step) (equal step '(idle nil (x 0))))
+                 (butlast (rest summary)))
+          :to-be t)
+  (expect (car (last summary)) :to-equal '(inc nil (x 1)))
+  (expect (length summary) :to-be-greater-than 2))
+
 (describe "spec sequential conformance"
   (it "reports the initial mismatch at step zero"
     (let* ((result (check-sequential-conformance
@@ -144,8 +153,8 @@
       (expect (getf detail :what) :to-be :state)
       (expect (getf detail :expected) :to-equal '(x 1))
       (expect (getf detail :actual) :to-equal '(x 2))
-      (expect (conformance-trace-summary (getf detail :original-trace))
-              :to-equal '((nil nil (x 0)) (idle nil (x 0)) (inc nil (x 1))))
+      (expect-idle-steps-then-bug-trace
+       (conformance-trace-summary (getf detail :original-trace)))
       (expect (conformance-trace-summary (spec-violation-trace violation))
               :to-equal '((nil nil (x 0)) (inc nil (x 1)))))))
 
@@ -249,8 +258,8 @@
              (detail (spec-violation-detail violation)))
         (expect (getf detail :seed) :to-be 2)
         (expect (getf detail :case-index) :to-be 0)
-        (expect (conformance-trace-summary (getf detail :original-trace))
-                :to-equal '((nil nil (x 0)) (idle nil (x 0)) (inc nil (x 1))))
+        (expect-idle-steps-then-bug-trace
+         (conformance-trace-summary (getf detail :original-trace)))
         (expect (conformance-trace-summary (spec-violation-trace violation))
                 :to-equal '((nil nil (x 0)) (inc nil (x 1)))))))
   (it "reports unsuccessful shrink attempts when the root cannot be reset"
@@ -269,8 +278,11 @@
              (detail (spec-violation-detail violation)))
         (expect (spec-violation-kind violation) :to-be :conformance)
         (expect (> (getf detail :shrink-reset-exhausted 0) 0) :to-be t)
+        ;; Shrinking failed, so the reported trace is the unshrunk original.
+        (expect-idle-steps-then-bug-trace
+         (conformance-trace-summary (spec-violation-trace violation)))
         (expect (conformance-trace-summary (spec-violation-trace violation))
-                :to-equal '((nil nil (x 0)) (idle nil (x 0)) (inc nil (x 1)))))))
+                :to-equal (conformance-trace-summary (getf detail :original-trace))))))
   (it "runs every operation from each reset's matching initial state"
     (let ((instances nil)
           (spec (specification per-run-operations ()

@@ -724,8 +724,16 @@ on exit."
       (expect (getf detail :action) :to-be 'end-session)
       (expect (getf detail :what) :to-be :state)
       (expect (getf detail :step) :to-be (1- (length (spec-violation-trace violation))))
-      (expect (mapcar #'trace-step-action (last (spec-violation-trace violation) 3))
-              :to-equal '(begin-session stage-write end-session))
+      ;; The bug fires when a session closes with a staged write still pending:
+      ;; after the last begin-session there is a stage-write, no flush-session,
+      ;; and the trace ends at end-session.
+      (let* ((actions (mapcar #'trace-step-action (spec-violation-trace violation)))
+             (opened (position 'begin-session actions :from-end t))
+             (session-actions (and opened (subseq actions (1+ opened)))))
+        (expect opened :to-be-truthy)
+        (expect (member 'stage-write session-actions) :to-be-truthy)
+        (expect (member 'flush-session session-actions) :to-be nil)
+        (expect (car (last session-actions)) :to-be 'end-session))
       (expect (getf (getf detail :expected) 'session) :to-be :none)))
 
   (it "detects a real flush that overwrites a concurrent file change"

@@ -114,19 +114,22 @@
 
   #+sb-thread
   (it "generates the same varied operation sequence for the same seed"
-    (flet ((run-check ()
+    (flet ((run-check (seed)
              (let ((sut (list nil)))
                (let ((result
                        (check-linearizability
                         (concurrent-choices) :reset (lambda () sut)
                         :operations (list (cons 'left (lambda (object) (push 'left (car object))))
                                           (cons 'right (lambda (object) (push 'right (car object)))))
-                        :threads 1 :operations-per-thread 12 :runs 1 :seed 42)))
+                        :threads 1 :operations-per-thread 12 :runs 1 :seed seed)))
                  (expect (spec-result-passed-p result) :to-be t)
                  (reverse (car sut))))))
-      (let ((expected '(left right right right left right right left left left left left)))
-        (expect (run-check) :to-equal expected)
-        (expect (run-check) :to-equal expected))))
+      (let ((sequence (run-check 42)))
+        (expect (length sequence) :to-be 12)
+        (expect (member 'left sequence) :to-be-truthy)
+        (expect (member 'right sequence) :to-be-truthy)
+        (expect (run-check 42) :to-equal sequence)
+        (expect (run-check 43) :not :to-equal sequence))))
 
   #+sb-thread
   (it "applies bounded checking policy to an exhausted budget"
