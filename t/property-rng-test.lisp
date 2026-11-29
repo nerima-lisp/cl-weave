@@ -92,7 +92,7 @@
         (expect (list limit out-of-range (> below 500) (> above 500))
                 :to-equal (list limit 0 t t)))))
 
-  (it "handles a bignum limit unbiased and beyond one 64-bit word"
+  (it "keeps a bignum limit in range and reaches past one 64-bit word"
     (let ((limit (+ (expt 2 100) 7)))
       (multiple-value-bind (below above out-of-range beyond-word)
           (property-rng-high-low-counts 8675309 limit 2000)

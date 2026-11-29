@@ -314,14 +314,15 @@
 
 (describe "spec random search seed replay"
   (it "repeats a multi-choice counterexample for the same seed and differs for another"
-    (let* ((seed (loop for seed from 0 below 64
-                       when (random-choices-violation seed) return seed))
-           (first-trace (random-choices-original-trace (random-choices-violation seed)))
-           (again-trace (random-choices-original-trace (random-choices-violation seed))))
-      (expect first-trace :to-equal again-trace)
-      (expect (loop for other from 0 below 64
-                    for violation = (random-choices-violation other)
-                    thereis (and violation
-                                 (not (equal first-trace
-                                             (random-choices-original-trace violation)))))
-              :to-be-truthy))))
+    (let ((seed (loop for seed from 0 below 64
+                      when (random-choices-violation seed) return seed)))
+      (expect seed :to-be-truthy)
+      (let ((first-trace (random-choices-original-trace (random-choices-violation seed)))
+            (again-trace (random-choices-original-trace (random-choices-violation seed))))
+        (expect first-trace :to-equal again-trace)
+        (expect (loop for other from 0 below 64
+                      for violation = (random-choices-violation other)
+                      thereis (and violation
+                                   (not (equal first-trace
+                                               (random-choices-original-trace violation)))))
+                :to-be-truthy)))))
