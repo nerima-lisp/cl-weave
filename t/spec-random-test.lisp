@@ -164,53 +164,82 @@
   (:invariant no-repeated-neighbors
     (not (loop for (a b) on history while b thereis (eq a b)))))
 
+(defun random-choice-draw-indexes (seed count choices)
+  "Indexes into CHOICES alternatives chosen by the high bits of SEED's first COUNT draws."
+  (let ((rng (cl-weave::make-property-rng-from-seed seed)))
+    (loop repeat count
+          collect (floor (* choices (cl-weave::property-random-below rng (expt 2 30)))
+                         (expt 2 30)))))
+
+(defun random-choices-violation (seed &key (runs 1) (max-steps 5))
+  (spec-result-violation
+   (simulate-spec (random-choices) :seed seed :runs runs :max-steps max-steps)))
+
+(defun random-choices-original-trace (violation)
+  (random-trace-summary (getf (spec-violation-detail violation) :original-trace)))
+
+(defun random-choices-original-length (violation)
+  (getf (spec-violation-detail violation) :original-length))
+
 (describe "spec random search choices"
   (it "selects initial states and actions using the high bits of each draw"
-    ;; The first six draws modulo 2^30 for seeds 0 and 100 are respectively
-    ;; 12345 333190782 654583775 375725100 229283573 35593354 and
-    ;; 829870797 459302786 404872851 284081872 413847241 70351310.
-    ;; The two-way threshold is 536870912.
-    (multiple-value-bind (initial calls)
-        (generate-action-sequence (random-choices)
-                                  (cl-weave::make-property-rng-from-seed 0)
-                                  :max-steps 5)
-      (expect initial :to-equal '(origin 0 history nil))
-      (expect calls :to-equal '((a) (b) (a) (a) (a))))
-    (multiple-value-bind (initial calls)
-        (generate-action-sequence (random-choices)
-                                  (cl-weave::make-property-rng-from-seed 100)
-                                  :max-steps 5)
-      (expect initial :to-equal '(origin 1 history nil))
-      (expect calls :to-equal '((a) (a) (a) (a) (a)))))
+    ;; Both the Init choice and every action choice consume one draw and pick
+    ;; the alternative at floor(count * draw / 2^30). Check that against an
+    ;; independently seeded generator, and that both alternatives occur.
+    (let ((origins '()) (first-actions '()))
+      (dotimes (seed 32)
+        (let ((indexes (random-choice-draw-indexes seed 6 2)))
+          (multiple-value-bind (initial calls)
+              (generate-action-sequence (random-choices)
+                                        (cl-weave::make-property-rng-from-seed seed)
+                                        :max-steps 5)
+            (expect initial :to-equal (list 'origin (first indexes) 'history nil))
+            (expect calls :to-equal (mapcar (lambda (index) (list (if (zerop index) 'a 'b)))
+                                            (rest indexes)))
+            (pushnew (getf initial 'origin) origins)
+            (pushnew (caar calls) first-actions))))
+      (expect (sort origins #'<) :to-equal '(0 1))
+      (expect (length first-actions) :to-be 2)))
   (it "uses independent run seeds and finds the second run's repeated actions"
-    ;; Seed 4 chooses A B; seed 5 chooses B B after the Init draw.
-    (let* ((result (simulate-spec (random-choices) :seed 4 :runs 2 :max-steps 2))
-           (violation (spec-result-violation result))
-           (detail (spec-violation-detail violation)))
-      (expect (spec-violation-kind violation) :to-be :invariant)
-      (expect (getf detail :case-index) :to-be 1)
-      (expect (getf (spec-result-statistics result) :runs) :to-be 2)
-      (expect (random-trace-summary (getf detail :original-trace))
-              :to-equal '((nil nil (origin 0 history nil))
-                          (b nil (origin 0 history (b)))
-                          (b nil (origin 0 history (b b)))))))
+    ;; Run N of a search seeded S is seeded S+N. Pick a seed whose first run
+    ;; passes while the next seed's run fails, then require the two-run search
+    ;; to report that second run.
+    (let ((seed (loop for seed from 0 below 64
+                      when (and (null (random-choices-violation seed :max-steps 2))
+                                (random-choices-violation (1+ seed) :max-steps 2))
+                        return seed)))
+      (expect seed :to-be-truthy)
+      (let* ((result (simulate-spec (random-choices) :seed seed :runs 2 :max-steps 2))
+             (violation (spec-result-violation result))
+             (detail (spec-violation-detail violation)))
+        (expect (spec-violation-kind violation) :to-be :invariant)
+        (expect (getf detail :case-index) :to-be 1)
+        (expect (getf (spec-result-statistics result) :runs) :to-be 2)
+        (expect (random-choices-original-trace violation)
+                :to-equal (random-choices-original-trace
+                           (random-choices-violation (1+ seed) :max-steps 2))))))
   (it "shrinks a noisy generated failure and retains its original trace"
-    ;; Seed 0 selects A B A A before the first repeated neighbor.
-    (let* ((result (simulate-spec (random-choices) :seed 0 :runs 1 :max-steps 5))
-           (violation (spec-result-violation result))
-           (detail (spec-violation-detail violation)))
-      (expect (getf detail :original-length) :to-be 4)
-      (expect (getf detail :shrunk-length) :to-be 2)
-      (expect (random-trace-summary (getf detail :original-trace))
-              :to-equal '((nil nil (origin 0 history nil))
-                          (a nil (origin 0 history (a)))
-                          (b nil (origin 0 history (a b)))
-                          (a nil (origin 0 history (a b a)))
-                          (a nil (origin 0 history (a b a a)))))
-      (expect (random-trace-summary (spec-violation-trace violation))
-              :to-equal '((nil nil (origin 0 history nil))
-                          (a nil (origin 0 history (a)))
-                          (a nil (origin 0 history (a a)))))))
+    ;; Use the first seed whose failure has steps before the repeated neighbor,
+    ;; so there is noise to shrink away.
+    (let ((violation (loop for seed from 0 below 64
+                           for violation = (random-choices-violation seed)
+                           when (and violation
+                                     (> (random-choices-original-length violation) 2))
+                             return violation)))
+      (expect violation :to-be-truthy)
+      (let* ((detail (spec-violation-detail violation))
+             (original (random-choices-original-trace violation))
+             (origin (getf (third (first original)) 'origin))
+             (repeated (first (car (last original)))))
+        (expect (getf detail :original-length) :to-be (1- (length original)))
+        (expect (getf detail :shrunk-length) :to-be 2)
+        ;; The invariant fails at the first repeated neighbor, so the original
+        ;; trace ends with the same action twice.
+        (expect (first (car (last original 2))) :to-be repeated)
+        (expect (random-trace-summary (spec-violation-trace violation))
+                :to-equal `((nil nil (origin ,origin history nil))
+                            (,repeated nil (origin ,origin history (,repeated)))
+                            (,repeated nil (origin ,origin history (,repeated ,repeated))))))))
   (it "replays quantified calls by action and parameter values"
     (multiple-value-bind (trace ok failed-index)
         (replay-action-sequence (chooser) '(x 0 y 0) '((set-x 2)))
@@ -285,15 +314,15 @@
 
 (describe "spec random search seed replay"
   (it "repeats a multi-choice counterexample for the same seed and differs for another"
-    (let* ((spec (random-choices))
-           (first (spec-result-violation (simulate-spec spec :seed 0 :runs 1 :max-steps 5)))
-           (again (spec-result-violation (simulate-spec spec :seed 0 :runs 1 :max-steps 5)))
-           (other (spec-result-violation (simulate-spec spec :seed 5 :runs 1 :max-steps 5)))
-           (first-trace (random-trace-summary (getf (spec-violation-detail first) :original-trace)))
-           (again-trace (random-trace-summary (getf (spec-violation-detail again) :original-trace)))
-           (other-trace (random-trace-summary (getf (spec-violation-detail other) :original-trace))))
-      (expect first-trace :to-equal again-trace)
-      (expect (equal first-trace other-trace) :to-be nil)
-      (expect other-trace :to-equal '((nil nil (origin 0 history nil))
-                                      (b nil (origin 0 history (b)))
-                                      (b nil (origin 0 history (b b))))))))
+    (let ((seed (loop for seed from 0 below 64
+                      when (random-choices-violation seed) return seed)))
+      (expect seed :to-be-truthy)
+      (let ((first-trace (random-choices-original-trace (random-choices-violation seed)))
+            (again-trace (random-choices-original-trace (random-choices-violation seed))))
+        (expect first-trace :to-equal again-trace)
+        (expect (loop for other from 0 below 64
+                      for violation = (random-choices-violation other)
+                      thereis (and violation
+                                   (not (equal first-trace
+                                               (random-choices-original-trace violation)))))
+                :to-be-truthy)))))
