@@ -37,20 +37,18 @@
                 :if-does-not-exist
                 :create)
               (format stream "(in-package #:cl-user)~%")))
-          (eval
-            (list
-              (quote asdf:defsystem)
-              system-name
-              :pathname
-              directory
-              :serial
-              nil
-              :components
-              (quote
-                ((:file "provider")
-                  (:file "unrelated")
-                  (:file "dependent" :depends-on ("provider"))
-                  (:file "leaf" :depends-on ("dependent"))))))
+          (let ((*load-truename* nil) (*load-pathname* nil))
+            (eval (list (quote asdf:defsystem) system-name
+                        :pathname
+                        directory
+                        :serial
+                        nil
+                        :components
+                        (quote
+                         ((:file "provider")
+                          (:file "unrelated")
+                          (:file "dependent" :depends-on ("provider"))
+                          (:file "leaf" :depends-on ("dependent")))))))
           (let* ((system (asdf:find-system system-name))
                  (provider (asdf:find-component system "provider")))
             (multiple-value-bind (components pathnames) (cl-weave::incremental-system-reload-plan
@@ -448,18 +446,16 @@
                  :if-exists :supersede
                  :if-does-not-exist :create)
                (format stream "(in-package #:cl-user)~%")))
-           (eval
-             (list
-               (quote asdf:defsystem)
-               system-name
-               :pathname directory
-               :components
-               (quote
-                 ((:module "inner"
-                   :pathname ""
-                   :serial t
-                   :components ((:file "inner-a") (:file "inner-b")))
-                  (:file "leaf" :depends-on ("inner"))))))
+           (let ((*load-truename* nil) (*load-pathname* nil))
+             (eval (list (quote asdf:defsystem) system-name
+                         :pathname directory
+                         :components
+                         (quote
+                          ((:module "inner"
+                                    :pathname ""
+                                    :serial t
+                                    :components ((:file "inner-a") (:file "inner-b")))
+                           (:file "leaf" :depends-on ("inner")))))))
            (let* ((system (asdf:find-system system-name))
                   (module (asdf:find-component system "inner"))
                   (inner-a (asdf:find-component module "inner-a")))

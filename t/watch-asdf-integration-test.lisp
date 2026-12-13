@@ -49,7 +49,8 @@
       (expect (nreverse suite-counts) :to-equal '(1 1)))))
 
 (describe "asdf test-op"
-  (it "fails when no tests are registered"
+  (it-isolated "fails when no tests are registered"
+    (:systems ("cl-weave/test") :timeout 180)
     (let ((cl-weave::*root-suite* nil)
           (cl-weave::*current-suite* nil)
           (cl-weave::*named-suites* (make-hash-table :test (function equal))))
