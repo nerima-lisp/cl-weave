@@ -199,7 +199,24 @@
                                              (equal (uiop:getenv "CL_WEAVE_TEST_CONTROL") "present"))
                                   (error "unexpected child environment")))
                          :package "CL-USER" :timeout 180)))
-            (expect (isolated-result-status result) :to-be :pass)))))))
+            (expect (isolated-result-status result) :to-be :pass))))))
+  (it "loads a user system from the current directory"
+    (with-test-temporary-directory (directory "isolation-user-system")
+      (with-open-file (stream (merge-pathnames "isolation-user-fixture.asd" directory)
+                              :direction :output :if-exists :supersede)
+        (write-line "(asdf:defsystem \"isolation-user-fixture\" :components ((:file \"isolation-user-fixture\")))" stream))
+      (with-open-file (stream (merge-pathnames "isolation-user-fixture.lisp" directory)
+                              :direction :output :if-exists :supersede)
+        (write-line "(defpackage #:isolation-user-fixture (:use #:cl) (:export #:hello))" stream)
+        (write-line "(in-package #:isolation-user-fixture)" stream)
+        (write-line "(defun hello () :hello)" stream))
+      (uiop:with-current-directory (directory)
+        (let ((result (run-isolated
+                       (quote (unless (eq (funcall (intern "HELLO" "ISOLATION-USER-FIXTURE")) :hello)
+                                (error "user system returned an unexpected value")))
+                       :systems (list "isolation-user-fixture")
+                       :package "CL-USER" :timeout 180)))
+          (expect (isolated-result-status result) :to-be :pass))))))
 
 (describe "isolation internal normalization and failure-signaling gaps"
   (it "normalizes isolated systems across NIL, string, symbol, and list forms"
