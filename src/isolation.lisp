@@ -145,8 +145,12 @@ exhausted."
           (*print-pretty* t))
       (write
        `(progn
-          (require :asdf)
-          (pushnew (truename ".")
+          (progn
+            (require :asdf)
+            (funcall (symbol-function (find-symbol "INITIALIZE-OUTPUT-TRANSLATIONS" "ASDF"))
+                     (quote (:output-translations (t (:home ".cache" "common-lisp" :implementation))
+                     :ignore-inherited-configuration))))
+          (pushnew ,(namestring (asdf:system-source-directory "cl-weave"))
                    (symbol-value (find-symbol "*CENTRAL-REGISTRY*" "ASDF"))
                    :test #'equal)
           ,@(loop for system in (normalize-isolated-systems systems)

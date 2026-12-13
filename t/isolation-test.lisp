@@ -183,7 +183,23 @@
      #P"/opt/cl-weave/bin/cl-weave"
      #P"/opt/cl-weave/bin/cl-weave"
      (lambda ()
-       (expect (cl-weave::isolated-sbcl-program) :to-equal "sbcl")))))
+       (expect (cl-weave::isolated-sbcl-program) :to-equal "sbcl"))))
+  #+sbcl
+  (it "removes lab variables from the child process environment"
+    (let ((original (symbol-function (quote sb-ext:posix-environ))))
+      (sb-ext:without-package-locks
+        (with-mocked-functions
+            (((symbol-function (quote sb-ext:posix-environ))
+              (lambda ()
+                (append (list "CL_WEAVE_EVENTS_FILE=sentinel" "CL_WEAVE_CANARY=1" "CL_WEAVE_TEST_CONTROL=present")
+                        (funcall original)))))
+          (let ((result (run-isolated
+                         (quote (unless (and (null (uiop:getenv "CL_WEAVE_EVENTS_FILE"))
+                                             (null (uiop:getenv "CL_WEAVE_CANARY"))
+                                             (equal (uiop:getenv "CL_WEAVE_TEST_CONTROL") "present"))
+                                  (error "unexpected child environment")))
+                         :package "CL-USER" :timeout 180)))
+            (expect (isolated-result-status result) :to-be :pass)))))))
 
 (describe "isolation internal normalization and failure-signaling gaps"
   (it "normalizes isolated systems across NIL, string, symbol, and list forms"

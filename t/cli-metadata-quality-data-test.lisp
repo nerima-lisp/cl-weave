@@ -214,12 +214,12 @@
   (it "keeps CI workflow contract synchronized with metadata"
     (let* ((metadata (cl-weave/metadata:framework-metadata))
            (ci (getf metadata :continuous-integration))
-           (workflow (read-text-file #P".github/workflows/ci.yml"))
-           (action (read-text-file +nix-setup-action-path+)))
-      (expect (probe-file (merge-pathnames (getf ci :workflow-path) (uiop:getcwd)))
+           (workflow (read-text-file (merge-pathnames #P".github/workflows/ci.yml" (asdf:system-source-directory "cl-weave"))))
+           (action (read-text-file (merge-pathnames +nix-setup-action-path+ (asdf:system-source-directory "cl-weave")))))
+      (expect (probe-file (merge-pathnames (getf ci :workflow-path) (asdf:system-source-directory "cl-weave")))
               :not :to-be nil)
       (expect (probe-file (merge-pathnames +nix-setup-action-path+
-                                           (uiop:getcwd)))
+                                           (asdf:system-source-directory "cl-weave")))
               :not :to-be nil)
       (expect workflow :to-contain "pull_request:")
       (expect workflow :to-contain "branches: [main]")
@@ -255,9 +255,9 @@
                  ((not cache-present-p) :disabled)
                  ((and (not pull-request-p) token-present-p) :push-enabled)
                  (t :pull-only))))
-      (let ((ci (read-text-file #P".github/workflows/ci.yml"))
-            (docs (read-text-file #P".github/workflows/docs.yml"))
-            (action (read-text-file +nix-setup-action-path+)))
+      (let ((ci (read-text-file (merge-pathnames #P".github/workflows/ci.yml" (asdf:system-source-directory "cl-weave"))))
+            (docs (read-text-file (merge-pathnames #P".github/workflows/docs.yml" (asdf:system-source-directory "cl-weave"))))
+            (action (read-text-file (merge-pathnames +nix-setup-action-path+ (asdf:system-source-directory "cl-weave")))))
         ;; Every remote action -- across both workflows and the shared composite
         ;; action -- is pinned to an immutable 40-char SHA with a version comment.
         (dolist (source (list ci docs action))
@@ -363,7 +363,7 @@
     (let* ((metadata (cl-weave/metadata:framework-metadata))
            (gates (getf metadata :quality-gates))
            (system (ci-declared-system (getf metadata :continuous-integration)))
-           (workflow (read-text-file #P".github/workflows/ci.yml"))
+           (workflow (read-text-file (merge-pathnames #P".github/workflows/ci.yml" (asdf:system-source-directory "cl-weave"))))
            (flake-step (workflow-step-for-name workflow "Run flake checks"))
            (materialize-step
              (workflow-step-for-name workflow "Materialize check artifacts"))
@@ -395,7 +395,7 @@
                              #'string<))
            (check-names (sort (remove "default"
                                       (flake-check-names
-                                       (read-text-file #P"flake.nix"))
+                                       (read-text-file (merge-pathnames #P"flake.nix" (asdf:system-source-directory "cl-weave"))))
                                       :test #'string=)
                               #'string<)))
       (expect gate-names :to-equal check-names)))
@@ -403,8 +403,8 @@
   (it "keeps distribution channel metadata synchronized with README and flake packaging"
     (let* ((metadata (cl-weave/metadata:framework-metadata))
            (channels (getf metadata :distribution-channels))
-           (readme (read-text-file #P"README.md"))
-           (flake (read-text-file #P"flake.nix"))
+           (readme (read-text-file (merge-pathnames #P"README.md" (asdf:system-source-directory "cl-weave"))))
+           (flake (read-text-file (merge-pathnames #P"flake.nix" (asdf:system-source-directory "cl-weave"))))
            (source-channel
              (find-metadata-entry :name "source-self-test" channels))
            (local-channel
@@ -418,7 +418,7 @@
                                     (subseq homepage (length github-prefix)))))
       (dolist (channel channels)
         (dolist (reference (getf channel :references))
-          (expect (probe-file (merge-pathnames reference (uiop:getcwd)))
+          (expect (probe-file (merge-pathnames reference (asdf:system-source-directory "cl-weave")))
                   :not :to-be nil))
         (unless (null (getf channel :install-command))
           (expect (markdown-contains-command-p readme
@@ -463,11 +463,11 @@
            (readme (normalize-markdown-text
                     (read-text-file
                      (merge-pathnames #P"docs/src/index.md"
-                                      (uiop:getcwd)))))
+                                      (asdf:system-source-directory "cl-weave")))))
            (distribution-document-raw
              (read-text-file
               (merge-pathnames #P"docs/src/project/distribution-policy.md"
-                               (uiop:getcwd))))
+                               (asdf:system-source-directory "cl-weave"))))
            (distribution-document (normalize-markdown-text
                                    distribution-document-raw)))
       (expect (getf metadata :policy-documents)
