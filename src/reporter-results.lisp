@@ -114,11 +114,16 @@ closing brace."
     (terpri stream)
     (values)))
 
-(defun report-jsonl (events stream)
+(defun report-jsonl (events stream &key implementation-info)
   (let ((summary (result-summary events)))
     (json-write-envelope-open 1 "test-results-start" stream)
     (write-string ",\"total\":" stream)
     (princ (getf summary :total) stream)
+    (when implementation-info
+      (write-string ",\"lisp-implementation-type\":" stream)
+      (write-json-string (lisp-implementation-type) stream)
+      (write-string ",\"lisp-implementation-version\":" stream)
+      (write-json-string (lisp-implementation-version) stream))
     (write-string "}" stream)
     (terpri stream)
     (dolist (event events)

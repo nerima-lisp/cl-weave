@@ -10,6 +10,83 @@
                         (it "passes"
                           (expect 1 :to-be 1))))
      ,@body))
+(describe "lab events"
+  (it "emits one stream and one canary across nested runs"
+    (let ((original (symbol-function (quote uiop:getenv))))
+      (dolist (mode (list :run :run-all))
+        (dolist (workers (list 1 2))
+          (let ((path (cl-weave::isolated-temp-pathname "lab-events" "jsonl")))
+            (unwind-protect
+                 (with-mocked-functions
+                     (((symbol-function (quote uiop:getenv))
+                       (lambda (name)
+                         (cond ((string= name "CL_WEAVE_EVENTS_FILE") (namestring path))
+                               ((string= name "CL_WEAVE_CANARY") "1")
+                               (t (funcall original name))))))
+                   (let ((cl-weave::*lab-run-active* nil)
+                         (cl-weave::*root-suite* (cl-weave::make-suite :name "root"))
+                         (cl-weave::*current-suite* nil)
+                         (cl-weave::*named-suites* (make-hash-table :test (function equal))))
+                     (describe-concurrent "outer"
+                       (it "runs a nested suite"
+                         (let ((cl-weave::*root-suite* (cl-weave::make-suite :name "root")))
+                           (expect (cl-weave:run nil) :to-equal nil)))
+                       (it "runs a nested root suite"
+                         (let ((cl-weave::*root-suite* (cl-weave::make-suite :name "root")))
+                           (expect (cl-weave:run-all :stream (make-broadcast-stream)) :to-be-truthy))))
+                     (with-open-file (stream path :direction :output :if-exists :append)
+                       (write-line "existing" stream))
+                     (if (eq mode :run)
+                         (cl-weave:run "outer" :max-workers workers)
+                         (cl-weave:run-all :max-workers workers :stream (make-broadcast-stream)))
+                     (let* ((lines (uiop:read-file-lines path))
+                            (first (second lines))
+                            (last (car (last lines))))
+                       (expect (and (and (= (length lines) 6) (string= (first lines) "existing"))
+                                    (search "\"kind\":\"test-results-start\"" first)
+                                    (search "\"lisp-implementation-type\":" first)
+                                    (search "\"lisp-implementation-version\":" first)
+                                    (search "\"failedPaths\":[\"lab canary\"]" last)
+                                    (search "\"passed\":2" last)
+                                    (search "\"errored\":0" last))
+                               :to-be-truthy))))
+              (delete-file path)))))))
+  (it "preserves every reporter output without lab variables"
+    (let ((original (symbol-function (quote uiop:getenv))))
+      (with-mocked-functions
+          (((symbol-function (quote uiop:getenv))
+            (lambda (name)
+              (if (member name (list "CL_WEAVE_EVENTS_FILE" "CL_WEAVE_CANARY") :test (function string=))
+                  nil
+                  (funcall original name)))))
+        (dolist (reporter (cl-weave:run-reporters))
+          (with-registered-demo-suites ("reporter output")
+            (let ((cl-weave::*lab-run-active* nil) events)
+              (let ((actual (with-output-to-string (stream)
+                              (setf events (cl-weave:run "reporter output" :reporter reporter :stream stream)))))
+                (expect actual :to-equal
+                        (with-output-to-string (stream)
+                          (cl-weave::emit-run-report reporter events stream))))))))))
+  (it "keeps the initial lab settings when a test changes environment lookup"
+    (let ((original (symbol-function (quote uiop:getenv)))
+          (available t)
+          (path (cl-weave::isolated-temp-pathname "lab-settings" "jsonl")))
+      (unwind-protect
+           (with-mocked-functions
+               (((symbol-function (quote uiop:getenv))
+                 (lambda (name)
+                   (cond ((string= name "CL_WEAVE_EVENTS_FILE") (and available (namestring path)))
+                         ((string= name "CL_WEAVE_CANARY") (and available "1"))
+                         (t (funcall original name))))))
+             (let ((cl-weave::*lab-run-active* nil)
+                   (cl-weave::*root-suite* (cl-weave::make-suite :name "root"))
+                   (cl-weave::*current-suite* nil)
+                   (cl-weave::*named-suites* (make-hash-table :test (function equal))))
+               (describe "changes lookup"
+                 (it "changes the environment lookup" (setf available nil)))
+               (expect (cl-weave:run-all :stream (make-broadcast-stream)) :to-be nil)
+               (expect (uiop:read-file-string path) :to-contain "\"failedPaths\":[\"lab canary\"]")))
+        (delete-file path)))))
 
 (describe "runner public API"
   (it "exports the registered root suite"

@@ -18,6 +18,13 @@
 
 `run-all` returns true when the suite passed and false otherwise.
 
+Set `CL_WEAVE_EVENTS_FILE` to append JSONL events independently of the selected
+reporter. The start record includes `lisp-implementation-type` and
+`lisp-implementation-version`; the final record is the results summary. Set
+`CL_WEAVE_CANARY=1` to add a failing `lab canary` event at the end of the run.
+Only the outermost `run` or `run-all` emits these events and the canary.
+`run-isolated` removes both variables from its child process environment.
+
 Coverage support is optional and SBCL-specific. `run-all :coverage t` requires
 `sb-cover`, resets counters before execution by default, emits a populated HTML
 report with `sb-cover:report` when `:coverage-report-directory` is provided,

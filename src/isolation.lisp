@@ -135,8 +135,8 @@ exhausted."
     (append replacements
             (remove-if
              (lambda (entry)
-               (or (isolated-environment-entry-name-p "HOME" entry)
-                   (isolated-environment-entry-name-p "XDG_CACHE_HOME" entry)))
+               (some (lambda (name) (isolated-environment-entry-name-p name entry))
+                     (list "HOME" "XDG_CACHE_HOME" "CL_WEAVE_EVENTS_FILE" "CL_WEAVE_CANARY")))
              (sb-ext:posix-environ)))))
 
 (defun write-isolated-script (pathname form systems package)

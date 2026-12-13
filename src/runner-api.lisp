@@ -131,27 +131,48 @@ never consume the control stack."
     (walk-nested-events results (lambda (event) (push event events)))
     (nreverse events)))
 
+(defun finish-lab-run (events canary events-file)
+  (when canary
+    (setf events
+          (append events
+                  (list (make-test-event
+                         :status :fail :path (list "lab canary")
+                         :condition (make-condition (quote simple-error)
+                                                    :format-control "lab canary"
+                                                    :format-arguments nil)
+                         :elapsed-internal-time 0)))))
+  (when events-file
+    (with-open-file (stream events-file :direction :output :if-exists :append
+                                        :if-does-not-exist :create)
+      (report-jsonl events stream :implementation-info t)))
+  events)
+
 (defun run (suite-designator
-            &key reporter
-              (stream *standard-output*)
-              (name-filter *test-name-filter*)
-              location-filter include-tags exclude-tags shard order seed bail retry timeout-ms max-workers)
+            &key reporter (stream *standard-output*)
+            (name-filter *test-name-filter*)
+            location-filter include-tags exclude-tags shard order seed bail retry timeout-ms max-workers)
   (when reporter
     (ensure-run-reporter reporter)
     (ensure-output-stream stream))
-  (call-with-snapshot-session
-   (lambda ()
-     (let* ((collection-options
-              (normalize-collection-options
-               :name-filter name-filter :location-filter location-filter
-               :include-tags include-tags :exclude-tags exclude-tags :shard shard
-               :order order :seed seed :bail bail :retry retry
-               :timeout-ms timeout-ms :max-workers max-workers))
-            (events
-              (collect-events-with-options
-               (resolve-suite-designator suite-designator) collection-options)))
-       (emit-run-report reporter events stream)
-       events))))
+  (let* ((outerp (not *lab-run-active*))
+         (canary (and outerp (equal (uiop:getenv "CL_WEAVE_CANARY") "1")))
+         (events-file (and outerp (uiop:getenv "CL_WEAVE_EVENTS_FILE")))
+         (*lab-run-active* t))
+    (call-with-snapshot-session
+     (lambda ()
+       (let* ((collection-options
+               (normalize-collection-options
+                :name-filter name-filter :location-filter location-filter
+                :include-tags include-tags :exclude-tags exclude-tags :shard shard
+                :order order :seed seed :bail bail :retry retry
+                :timeout-ms timeout-ms :max-workers max-workers))
+              (events
+               (finish-lab-run
+                (collect-events-with-options
+                 (resolve-suite-designator suite-designator) collection-options)
+                canary events-file)))
+         (emit-run-report reporter events stream)
+         events)))))
 
 (defun explain! (results &optional (stream *standard-output*))
   (ensure-output-stream stream)
@@ -167,28 +188,34 @@ never consume the control stack."
     passedp))
 
 (defun run-all (&key (reporter :spec)
-                  (stream *standard-output*)
-                  (name-filter *test-name-filter*)
-                  location-filter test-path-filter include-tags exclude-tags shard order seed bail retry timeout-ms max-workers
-                  coverage coverage-output coverage-report-directory coverage-include-pathnames coverage-exclude-pathnames
-                  coverage-minimum-expression coverage-minimum-branch (pass-with-no-tests t) (coverage-reset t)
-                  on-test-attempt-complete)
+                     (stream *standard-output*)
+                     (name-filter *test-name-filter*)
+                     location-filter test-path-filter include-tags exclude-tags shard order seed bail retry timeout-ms max-workers
+                     coverage coverage-output coverage-report-directory coverage-include-pathnames coverage-exclude-pathnames
+                     coverage-minimum-expression coverage-minimum-branch (pass-with-no-tests t) (coverage-reset t)
+                     on-test-attempt-complete)
   (ensure-run-reporter reporter)
   (ensure-output-stream stream)
-  (let ((*on-test-attempt-complete* on-test-attempt-complete))
+  (let* ((outerp (not *lab-run-active*))
+         (canary (and outerp (equal (uiop:getenv "CL_WEAVE_CANARY") "1")))
+         (events-file (and outerp (uiop:getenv "CL_WEAVE_EVENTS_FILE")))
+         (*lab-run-active* t)
+         (*on-test-attempt-complete* on-test-attempt-complete))
     (call-with-snapshot-session
      (lambda ()
        (let ((collection-options
-               (normalize-collection-options
-                :name-filter name-filter :location-filter location-filter :test-path-filter test-path-filter
-                :include-tags include-tags :exclude-tags exclude-tags :shard shard :order order :seed seed
-                :bail bail :retry retry :timeout-ms timeout-ms :max-workers max-workers)))
+              (normalize-collection-options
+               :name-filter name-filter :location-filter location-filter :test-path-filter test-path-filter
+               :include-tags include-tags :exclude-tags exclude-tags :shard shard :order order :seed seed
+               :bail bail :retry retry :timeout-ms timeout-ms :max-workers max-workers)))
          (call-with-coverage
           coverage coverage-output coverage-report-directory coverage-reset
           (lambda ()
-            (let ((events (collect-events-with-options (root-suite) collection-options)))
+            (let ((events (finish-lab-run
+                           (collect-events-with-options (root-suite) collection-options)
+                           canary events-file)))
               (emit-run-report reporter events stream)
-              (and (or pass-with-no-tests events) (every #'passed-event-p events))))
+              (and (or pass-with-no-tests events) (every (function passed-event-p) events))))
           :include-pathnames coverage-include-pathnames
           :exclude-pathnames coverage-exclude-pathnames
           :minimum-expression coverage-minimum-expression

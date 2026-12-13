@@ -24,6 +24,7 @@
 (defvar *runner-propagate-conditions* t)
 (defvar *attempt-secondary-conditions* nil)
 
+(defvar *lab-run-active* nil)
 (defparameter *runner-dynamic-environment-variables*
   '(*root-suite*
     *current-suite*
@@ -47,7 +48,8 @@
     *recursive-generator-depth*
     *journal-enabled*
     *test-random-seed*
-    *on-test-attempt-complete*))
+    *on-test-attempt-complete*
+    *lab-run-active*))
 
 (defconstant +stable-hash-modulus+ 4294967296)
 (defconstant +stable-hash-offset+ 2166136261)
