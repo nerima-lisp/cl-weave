@@ -156,7 +156,8 @@ never consume the control stack."
     (ensure-output-stream stream))
   (let* ((outerp (not *lab-run-active*))
          (canary (and outerp (equal (uiop:getenv "CL_WEAVE_CANARY") "1")))
-         (events-file (and outerp (uiop:getenv "CL_WEAVE_EVENTS_FILE")))
+         (events-file (and outerp (let ((value (uiop:getenv "CL_WEAVE_EVENTS_FILE")))
+                        (and value (plusp (length value)) value))))
          (*lab-run-active* t))
     (call-with-snapshot-session
      (lambda ()
@@ -198,7 +199,8 @@ never consume the control stack."
   (ensure-output-stream stream)
   (let* ((outerp (not *lab-run-active*))
          (canary (and outerp (equal (uiop:getenv "CL_WEAVE_CANARY") "1")))
-         (events-file (and outerp (uiop:getenv "CL_WEAVE_EVENTS_FILE")))
+         (events-file (and outerp (let ((value (uiop:getenv "CL_WEAVE_EVENTS_FILE")))
+                        (and value (plusp (length value)) value))))
          (*lab-run-active* t)
          (*on-test-attempt-complete* on-test-attempt-complete))
     (call-with-snapshot-session

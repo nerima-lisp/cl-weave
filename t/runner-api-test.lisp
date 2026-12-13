@@ -86,7 +86,32 @@
                  (it "changes the environment lookup" (setf available nil)))
                (expect (cl-weave:run-all :stream (make-broadcast-stream)) :to-be nil)
                (expect (uiop:read-file-string path) :to-contain "\"failedPaths\":[\"lab canary\"]")))
-        (delete-file path)))))
+        (delete-file path))))
+  (it "enables canary only for the value 1"
+    (let ((original (symbol-function (quote uiop:getenv))))
+      (dolist (value (list "0" "true" ""))
+        (with-mocked-functions
+            (((symbol-function (quote uiop:getenv))
+              (lambda (name)
+                (cond ((string= name "CL_WEAVE_CANARY") value)
+                      ((string= name "CL_WEAVE_EVENTS_FILE") nil)
+                      (t (funcall original name))))))
+          (with-registered-demo-suites ("canary values")
+            (let ((cl-weave::*lab-run-active* nil))
+              (expect (length (cl-weave:run "canary values")) :to-be 1)
+              (expect (cl-weave:run-all :stream (make-broadcast-stream)) :to-be-truthy)))))))
+  (it "treats an empty events path as unset"
+    (let ((original (symbol-function (quote uiop:getenv))))
+      (with-mocked-functions
+          (((symbol-function (quote uiop:getenv))
+            (lambda (name)
+              (cond ((string= name "CL_WEAVE_EVENTS_FILE") "")
+                    ((string= name "CL_WEAVE_CANARY") nil)
+                    (t (funcall original name))))))
+        (with-registered-demo-suites ("empty events path")
+          (let ((cl-weave::*lab-run-active* nil))
+            (expect (length (cl-weave:run "empty events path")) :to-be 1)
+            (expect (cl-weave:run-all :stream (make-broadcast-stream)) :to-be-truthy)))))))
 
 (describe "runner public API"
   (it "exports the registered root suite"
