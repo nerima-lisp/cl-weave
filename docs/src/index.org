@@ -1,0 +1,129 @@
+#+TITLE: cl-weave
+=cl-weave= is a Common Lisp testing framework inspired by Vitest and designed around Lisp's strengths: macros, conditions, dynamic bindings, and reproducible Nix workflows.
+
+The core has no dependencies; it runs in CI, embeds in ASDF projects, and can be extended from the REPL.
+
+#+begin_tip New to cl-weave?
+Install it in one command and continue with the quick start guide:
+
+#+begin_src sh
+nix run github:nerima-lisp/cl-weave -- --help   # run without installing
+#+end_src
+
+Continue with [[file:getting-started.org][Installation]] → [[file:getting-started.org][Quick Start]] → [[file:guide/dsl-guide.org][DSL Guide]].
+
+#+end_tip
+* Explore the docs
+- *Getting Started*: Every Nix install path, your first passing suite, and a step-by-step guide to adopting cl-weave in an existing ASDF project. [[file:getting-started.org][Installation]] · [[file:getting-started.org][Quick Start]] · [[file:guide/adoption.org][Adoption]]
+- *Writing Tests*: Suites, cases, fixtures, focus/skip/todo, retry/timeout, concurrency, and compile-time table tests — the full =describe= / =it= / =expect= surface. [[file:guide/dsl-guide.org][DSL Guide]] · [[file:guide/assertions.org][Assertions]] · [[file:guide/mocking.org][Mocking]]
+- *Advanced Testing*: Property-based testing with shrinking, form-level mutation testing, and time-travel debugging over a recorded execution journal. [[file:guide/property-testing.org][Property Testing]] · [[file:guide/mutation-testing.org][Mutation]] · [[file:guide/time-travel-debugging.org][Time-Travel]]
+- *Running & CI*: Filtering, sharding, sequencing, bail, and watch mode; spec/JSON/TAP/JUnit reporters and SBCL coverage artifacts. [[file:guide/test-execution.org][Test Execution]] · [[file:guide/reporters-and-ci.org][Reporters & CI]]
+
+* Status
+Stable (=1.0=). The capability list below is the committed public surface, and it is validated by the CI entrypoints documented in [[file:guide/reporters-and-ci.org][Reporters and CI]] on Linux. Within the =1.x= series, changes stay backward-compatible under [[file:project/versioning-policy.org][Semantic Versioning]]; breaking changes ship only in a new major version:
+
+- =describe= / =it= hierarchical test DSL
+- =expect= matcher assertions with readable failure reports
+- smart S-expression assertions that capture operand values
+- =with-soft-assertions= blocks that run every expectation and report all failures together
+- =it-each= and =describe-each= compile-time table tests
+- canonical hyphenated variants such as =it-only=, =describe-concurrent=, =expect-not=, =expect-resolves=, and =expect-assertions=
+- =it-property= deterministic property tests with shrinking
+- form-level mutation testing with macro-defined operators
+- =it-isolated= subprocess tests for FFI and crash boundaries
+- =before-all= / =after-all=, =before-each= / =after-each=, and CPS =around-each= dynamic fixtures
+- =describe-skip= / =it-skip= skipped suites and cases
+- =describe-skip-if= / =it-skip-if= and =run-if= conditional registration
+- =describe-only= / =it-only= focused runs
+- =describe-todo= / =it-todo= todo suites and cases
+- Vitest-style test name filtering for focused local and CI runs
+- Vitest-style test discovery list mode for CI tooling
+- declarative logic-query engine (=logic-program=, =logic-run=, =test-plan-where=, =journal-where=) for querying the test plan and time-travel journal as Prolog-style facts
+- CLI metadata for typed/enumerated options, artifact schemas with field maps, capability matrix, package exports, policy documents, matchers, mutations, and MOP architecture assertions
+- source file metadata in structured reporters and test plans
+- Vitest-style deterministic sequence ordering for flaky-test reproduction
+- time-travel execution journal recording an assertion/mock-call/hook/shrink-step/note timeline per attempt, surfaced in the spec and JSON reporters
+- deterministic per-test random replay with recorded seeds and single-test =replay-test=
+- interactive time-travel breakpoints: =*journal-breakpoint*= signals =journal-breakpoint-hit= at a chosen frame, dropping into a live debugger or a programmatic =handler-bind= hook
+- CLOS-extensible journal frame kinds: =record-journal-frame= records your own frame kind, =journal-frame-line-for-kind= is an eql-specialized generic function for rendering it
+- reloadable timelines: =journal-frame-from-plist= rebuilds =journal-frame= objects from a saved =sexp= results artifact, so a CI-captured timeline can be =read= back and analyzed offline with =explain-journal= / =journal-diff= / =journal-where=
+- Vitest-style =:bail= execution control for fast-fail CI runs
+- Vitest-style per-test =:retry= and =:timeout-ms= controls
+- Vitest-style =it-concurrent= / =describe-concurrent= parallel execution modes
+- Vitest-style =it-fails= expected-failure cases
+- Vitest-style length, instance, inline snapshot, and external snapshot matchers
+- CI-friendly thunk runtime and allocation assertions
+- SBCL =sb-cover= reset/save integration for CI coverage artifacts
+- Vitest-style mock functions with call history assertions
+- ASDF system definitions
+- ASDF-aware system runner and watch mode
+- spec, S-expression, JSON, JSONL, TAP, GitHub Actions, and JUnit XML reporters
+- non-zero process exit on failure for CI
+- safe dynamic global function mocking with =with-mocked-functions=
+
+* Guide Map
+- [[file:guide/dsl-guide.org][DSL Guide]] — suites, cases, fixtures, skipping, focus/todo, retry/timeout, concurrency, and table tests.
+- [[file:guide/assertions.org][Assertions and Matchers]] — =expect=, built-in and custom matchers, performance, and numeric assertions.
+- [[file:guide/property-testing.org][Property Testing]] — =it-property= and the built-in generator library.
+- [[file:guide/mutation-testing.org][Mutation Testing]] — mutation operators and CI score gates.
+- [[file:guide/mocking.org][Mocking]] — mock functions, spies, and call-history matchers.
+- [[file:guide/benchmarking.org][Benchmarking]] — the =benchmark= / =measure= micro-benchmark helper and its timing statistics.
+- [[file:guide/time-travel-debugging.org][Time-Travel Debugging]] — the execution journal, deterministic replay, single-test replay, and interactive breakpoints.
+- [[file:guide/test-execution.org][Test Execution]] — filtering, sharding, sequencing, listing, declarative plan queries, bail, subprocess isolation, and watch mode.
+- [[file:guide/logic-programming.org][Logic Programming]] — the unification/backtracking query engine behind declarative test-plan queries.
+- [[file:guide/reporters-and-ci.org][Reporters and CI]] — reporter formats, coverage, and the GitHub Actions pipeline.
+
+* Reference Map
+- [[file:reference/api.org][API Reference]] — every exported symbol, grouped by concept.
+- [[file:reference/runtime-support.org][Runtime Support]] — supported implementations and platforms.
+- [[file:reference/doctor-report.org][Doctor Report]] — the =doctor= health checks.
+- [[file:project/development.org][Development]] — build, test, coverage and formatting commands.
+- [[https://github.com/nerima-lisp/cl-weave/releases][GitHub Releases]] — the release history.
+
+* Nix Workflow
+The [[https://github.com/nerima-lisp/cl-weave/blob/main/flake.nix][flake.nix]] at the repository root packages =cl-weave= as a Nix flake:
+
+- =nix develop= — a devShell with SBCL and GNU coreutils, and [[https://github.com/nerima-lisp/paredit-cli][=paredit-cli=]] for structural S-expression edits.
+- =nix run . -- <command>= — the packaged CLI (=run=, =list=, =watch=, =doctor=, =metadata=, =version=, =help=).
+- =nix run .#test= — the self-test suite through =run-tests.lisp=.
+- =nix flake check= — every CI entrypoint (test suite, reporters, coverage gate, CLI metadata, CLI smoke tests, =paredit-lint= structural parse check, the treefmt formatting gate, and the docs build) as reproducible derivations.
+- =nix build .#docs= — builds this documentation site with orgsite, so broken links fail the build.
+- =nix fmt= — formats Nix sources with treefmt (nixfmt).
+
+Running =direnv allow= loads the devShell automatically.
+
+* Support
+Use [[file:project/support-policy.org][Support Policy]] for the canonical support boundaries.
+
+Use [[file:project/issue-reporting.org][Issue Reporting Guide]] for reproducible bugs and behavior questions.
+
+Use [[https://github.com/nerima-lisp/cl-weave/security/advisories/new][private GitHub security advisories]] for vulnerability reporting. Do not put exploit details in a public issue.
+
+* Project Operations
+- Adoption guide: [[file:guide/adoption.org][docs/src/guide/adoption.org]]
+- Issue reporting guide: [[file:project/issue-reporting.org][docs/src/project/issue-reporting.org]]
+- Pull request guidance: [[file:project/pull-request-template.org][docs/src/project/pull-request-template.org]]
+- Pull request form: [[https://github.com/nerima-lisp/cl-weave/blob/main/.github/pull_request_template.md][.github/pull_request_template.md]]
+- Pull request queue: [[https://github.com/nerima-lisp/cl-weave/pulls]]
+- Bug report form: [[https://github.com/nerima-lisp/cl-weave/blob/main/.github/ISSUE_TEMPLATE/bug_report.md][.github/ISSUE_TEMPLATE/bug_report.md]]
+- Feature request form: [[https://github.com/nerima-lisp/cl-weave/blob/main/.github/ISSUE_TEMPLATE/feature_request.md][.github/ISSUE_TEMPLATE/feature_request.md]]
+- Issue template routing: [[https://github.com/nerima-lisp/cl-weave/blob/main/.github/ISSUE_TEMPLATE/config.yml][.github/ISSUE_TEMPLATE/config.yml]]
+- Community health contract: [[file:project/community-health.org][docs/src/project/community-health.org]]
+- Code ownership: [[https://github.com/nerima-lisp/cl-weave/blob/main/.github/CODEOWNERS][.github/CODEOWNERS]]
+- Governance: [[file:project/governance.org][docs/src/project/governance.org]]
+- Maintenance policy: [[file:project/maintenance-policy.org][docs/src/project/maintenance-policy.org]]
+- Distribution policy: [[file:project/distribution-policy.org][docs/src/project/distribution-policy.org]]
+- Support policy: [[file:project/support-policy.org][docs/src/project/support-policy.org]]
+- Runtime support: [[file:reference/runtime-support.org][docs/src/reference/runtime-support.org]]
+- Release process: [[file:project/release-process.org][docs/src/project/release-process.org]]
+- Versioning policy: [[file:project/versioning-policy.org][docs/src/project/versioning-policy.org]]
+- Project scope: [[file:project/project-scope.org][docs/src/project/project-scope.org]]
+- Triage policy: [[file:project/triage-policy.org][docs/src/project/triage-policy.org]]
+- Security reporting: [[https://github.com/nerima-lisp/cl-weave/security/advisories/new]]
+- Issue tracker: [[https://github.com/nerima-lisp/cl-weave/issues]]
+- Release notes: [[https://github.com/nerima-lisp/cl-weave/releases]]
+
+Runtime metadata mirrors these operations surfaces through =policyDocuments=, =referenceDocuments=, =supportChannels=, =communityHealth=, =securityContacts=, =lifecycle=, =runtimeSupport=, and =releaseProcess= for so maintainers and contributors can find project policies and support channels in one place.
+
+* License
+MIT. See [[https://github.com/nerima-lisp/cl-weave/blob/main/LICENSE][LICENSE]].

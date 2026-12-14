@@ -35,7 +35,7 @@ coverage.dat
 # --- Credentials ---
 # Not because anyone plans to put a key here, but because the cost of the one
 # time it happens by accident is a rotation across the whole org. See
-# SUPPLY_CHAIN.md for what to do if one is committed anyway.
+# SUPPLY_CHAIN.org for what to do if one is committed anyway.
 .env
 .env.*
 !.env.example
@@ -95,7 +95,5 @@ cl-weave-tap.txt
 cl-weave-junit.xml
 cl-weave-doctor.json
 
-# MkDocs local build output (docs/mkdocs.yml sets site_dir: ../site).
-/site/
 
 .worktrees/

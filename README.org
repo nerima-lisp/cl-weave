@@ -1,0 +1,80 @@
+#+TITLE: cl-weave
+[[https://github.com/nerima-lisp/cl-weave/actions/workflows/ci.yml][https://github.com/nerima-lisp/cl-weave/actions/workflows/ci.yml/badge.svg?branch=main]] [[file:LICENSE][https://img.shields.io/badge/License-MIT-blue.svg]] [[https://nerima-lisp.github.io/cl-weave/][https://img.shields.io/badge/docs-orgsite-0a7a5a]]
+
+=cl-weave= is a Common Lisp testing framework inspired by Vitest and designed around Lisp's strengths: macros, conditions, dynamic bindings, and reproducible Nix workflows. Its core has no dependencies; it runs in CI, embeds in ASDF projects, and can be extended from the REPL. It is the test framework used by every package in the nerima-lisp org.
+
+Full documentation, including the DSL guide, matcher reference, and discovery contract, is published at [[https://nerima-lisp.github.io/cl-weave/]]. The source for that site lives in [[file:docs/src/]].
+
+For a Lisp-driven coverage run, =cl-weave/cli:run-coverage= lets you wrap CLI input loading and coverage consumers. Pass =:on-test-attempt-complete= to =cl-weave:run-all= when you need each executed attempt's path and assertion count.
+
+* Quick Start
+#+begin_src lisp
+(defpackage #:example/test
+  (:use #:cl)
+  (:shadowing-import-from #:cl-weave #:describe)
+  (:import-from #:cl-weave #:expect #:it))
+
+(in-package #:example/test)
+
+(describe "math"
+  (it "adds numbers"
+    (expect (+ 1 1) :to-be 2))
+
+  (it "compares structures"
+    (expect (list :ok 42) :to-equal (list :ok 42))))
+#+end_src
+
+From the =cl-weave= checkout root, save these forms in =quick-start.lisp=, then load the file and run its tests:
+
+#+begin_src sh
+nix run . -- run --load quick-start.lisp
+#+end_src
+
+See [[https://nerima-lisp.github.io/cl-weave/getting-started/][Getting Started]] for every install path and more CLI examples.
+
+* Install
+#+begin_src sh
+nix run github:nerima-lisp/cl-weave -- --help    # run without installing
+nix profile install github:nerima-lisp/cl-weave  # install via Nix
+nix profile install .                            # from a local checkout
+#+end_src
+
+As a flake input, pin a release tag rather than following the default branch:
+
+#+begin_src nix
+# flake.nix
+inputs.cl-weave = {
+  url = "github:nerima-lisp/cl-weave/v1.7.0";
+  inputs.nixpkgs.follows = "nixpkgs";
+};
+#+end_src
+
+* Documentation
+- [[https://nerima-lisp.github.io/cl-weave/getting-started/][Getting Started]]
+- [[https://nerima-lisp.github.io/cl-weave/guide/dsl-guide/][DSL Guide]]
+- [[https://nerima-lisp.github.io/cl-weave/guide/specification-checking/][Specification Checking]]: TLA+-style checks in the separate =cl-weave/spec= system.
+- [[https://nerima-lisp.github.io/cl-weave/reference/api/][API Reference]]: programmatic coverage, attempt callback, and =cl-weave/spec= contracts.
+
+* Development
+#+begin_src sh
+nix develop          # SBCL, coreutils, jq, libxml2, paredit-cli
+nix run .#test       # the self-test suite
+nix flake check      # tests + formatting + docs, the same gate CI uses
+nix build .#docs     # the documentation site, built by orgsite
+nix fmt              # format Nix sources (treefmt)
+#+end_src
+
+Tests live in =t/= under the =cl-weave/test= system, and =run-tests.lisp= at the repository root is the Lisp-level entry point. See [[https://nerima-lisp.github.io/cl-weave/project/development/][Development]] for the full workflow.
+
+* Contributing
+See the org-wide [[https://github.com/nerima-lisp/.github/blob/main/CONTRIBUTING.md][CONTRIBUTING]] guide, the [[https://github.com/nerima-lisp/.github/blob/main/PACKAGE_STANDARD.org][package standard]], and this project's [[https://nerima-lisp.github.io/cl-weave/project/development/][Development]] page.
+
+* Support
+See [[https://github.com/nerima-lisp/.github/blob/main/SUPPORT.md][SUPPORT]] and this project's [[https://nerima-lisp.github.io/cl-weave/project/support-policy/][Support Policy]] for the canonical support boundaries.
+
+Report vulnerabilities through [[https://github.com/nerima-lisp/cl-weave/security/advisories/new][private GitHub security advisories]]. Do not put exploit details in a public issue.
+
+Community conduct is defined by the org-wide [[https://github.com/nerima-lisp/.github/blob/main/CODE_OF_CONDUCT.md][Code of Conduct]], and release history is in [[https://github.com/nerima-lisp/cl-weave/releases][GitHub Releases]].
+
+* License
+MIT. See [[file:LICENSE]].

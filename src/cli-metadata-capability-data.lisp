@@ -37,7 +37,7 @@
     "specification-checking"))
 
 (defparameter *metadata-standard-documentation*
-  '("README.md"))
+  '("README.org"))
 
 (defparameter *metadata-quality-gates-json-results*
   '("flake-check" "json-results-artifact"))
@@ -299,7 +299,7 @@
                    "record-journal-frame" "journal-frame-line-for-kind"
                    "journal-frame-from-plist" "journal-frames-from-plists")
      :quality-gates ,*metadata-quality-gates-json-results*
-     :documentation ("README.md" "docs/src/guide/time-travel-debugging.md"))
+     :documentation ("README.org" "docs/src/guide/time-travel-debugging.org"))
     (:name "deterministic-replay"
      :status "implemented"
      :summary ,(concatenate 'string
@@ -308,7 +308,7 @@
                             "for isolating failures.")
      :public-apis ("*test-random-seed*" "replay-test")
      :quality-gates ,*metadata-quality-gates-json-results*
-     :documentation ("README.md" "docs/src/guide/time-travel-debugging.md"))
+     :documentation ("README.org" "docs/src/guide/time-travel-debugging.org"))
     (:name "soft-assertions"
      :status "implemented"
      :summary ,(concatenate 'string
@@ -316,7 +316,7 @@
                             "all failures together instead of stopping at the first.")
      :public-apis ("with-soft-assertions")
      :quality-gates ,*metadata-quality-gates-json-results*
-     :documentation ("README.md" "docs/src/guide/assertions.md"))
+     :documentation ("README.org" "docs/src/guide/assertions.org"))
     (:name "interactive-breakpoints"
      :status "implemented"
      :summary ,(concatenate 'string
@@ -327,7 +327,7 @@
      :public-apis ("*journal-breakpoint*" "journal-breakpoint-hit"
                    "journal-breakpoint-hit-frame")
      :quality-gates ,*metadata-quality-gates-json-results*
-     :documentation ("README.md" "docs/src/guide/time-travel-debugging.md"))
+     :documentation ("README.org" "docs/src/guide/time-travel-debugging.org"))
     (:name "journal-logic-queries"
      :status "implemented"
      :summary ,(concatenate 'string
@@ -337,8 +337,8 @@
                             "same Prolog-style engine and rule composition as test-plan-where.")
      :public-apis ("journal-facts" "journal-where" "query-journal")
      :quality-gates ,*metadata-quality-gates-json-results*
-     :documentation ("README.md" "docs/src/guide/time-travel-debugging.md"
-                     "docs/src/guide/logic-programming.md"))
+     :documentation ("README.org" "docs/src/guide/time-travel-debugging.org"
+                     "docs/src/guide/logic-programming.org"))
     (:name "specification-checking"
      :status "implemented"
      :summary ,(concatenate 'string
@@ -357,4 +357,4 @@
                    "spec-result-passed-p" "report-spec-result" "format-spec-trace"
                    "it-spec" "it-spec-only" "it-spec-skip" "it-spec-todo")
      :quality-gates ,*metadata-quality-gates-json-results*
-     :documentation ("README.md" "docs/src/guide/specification-checking.md"))))
+     :documentation ("README.org" "docs/src/guide/specification-checking.org"))))

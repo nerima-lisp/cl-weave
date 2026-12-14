@@ -11,16 +11,16 @@ cl-weave."
 (describe "cli metadata contracts"
   (it "keeps README adoption and CI contracts synchronized with metadata"
     (let* ((adoption-document (read-text-file
-                                (merge-pathnames #P"docs/src/guide/adoption.md"
+                                (merge-pathnames #P"docs/src/guide/adoption.org"
                                                  (asdf:system-source-directory "cl-weave"))))
            (ci-document (read-text-file
-                         (merge-pathnames #P"docs/src/guide/reporters-and-ci.md"
+                         (merge-pathnames #P"docs/src/guide/reporters-and-ci.org"
                                           (asdf:system-source-directory "cl-weave"))))
            (normalized-ci-document (normalize-shell-text ci-document))
            (metadata (cl-weave/metadata:framework-metadata))
            (gates (getf metadata :quality-gates)))
-      (expect adoption-document :to-contain "# Adoption Guide")
-      (expect ci-document :to-contain "## CI")
+      (expect adoption-document :to-contain "#+TITLE: Adoption Guide")
+      (expect ci-document :to-contain "* CI")
       (dolist (gate gates)
         (expect normalized-ci-document
                 :to-contain

@@ -1,0 +1,33 @@
+#+TITLE: Support Policy
+=cl-weave= is maintained as a small open source library with a narrow support surface. The goal is to keep expectations explicit so users know where to ask for help and what kind of response to expect.
+
+* Where To Ask
+- Use the issue tracker for reproducible bugs, documentation gaps, and concrete feature requests.
+- Use pull requests for fixes that you can describe and validate locally.
+- Use private security reporting for anything that could expose sensitive data, unintended code execution, or filesystem safety issues.
+
+* What To Include
+Good reports are specific enough to reproduce:
+
+- exact command or API entrypoint
+- version or commit
+- implementation and runtime details
+- operating system and shell, when relevant
+- expected behavior
+- actual behavior
+- smallest reproduction you can provide
+
+If the problem depends on a particular reporter, artifact format, or isolation mode, say so explicitly.
+
+* What This Project Does Not Promise
+- instant response times
+- support for undocumented internal APIs
+- compatibility for behaviors that are not covered by the [[file:release-process.org][release-process.org]] and [[file:versioning-policy.org][versioning-policy.org]] contracts
+- downstream application support outside the =cl-weave= test framework itself
+
+* Practical Guidance
+- Check [[file:pull-request-template.org][docs/src/project/pull-request-template.org]] before opening a pull request so the local validation workflow matches maintainer expectations.
+- Check [[file:project-scope.org][docs/src/project/project-scope.org]] before filing a feature request.
+- Check [[file:triage-policy.org][docs/src/project/triage-policy.org]] before opening a bug report or pull request.
+- Check [[file:maintenance-policy.org][docs/src/project/maintenance-policy.org]] for support boundaries and release expectations.
+- Check [[file:../reference/runtime-support.org][docs/src/reference/runtime-support.org]] for implementation and platform coverage.

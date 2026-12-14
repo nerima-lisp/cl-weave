@@ -5,7 +5,7 @@
 ;;;;
 ;;;; Every nerima-lisp package exposes this same file at its root, so tooling
 ;;;; that runs a package's tests never has to know how that package loads its
-;;;; suite. See PACKAGE_STANDARD.md in nerima-lisp/.github.
+;;;; suite. See PACKAGE_STANDARD.org in nerima-lisp/.github.
 
 (require "asdf")
 

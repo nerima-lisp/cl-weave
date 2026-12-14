@@ -10,7 +10,7 @@
                       :reporters '("custom-reporter")
                       :list-reporters '("custom-list-reporter")
                       :runtime-support
-                      (list :policy-document "docs/src/reference/runtime-support.md"
+                      (list :policy-document "docs/src/reference/runtime-support.org"
                             :primary-implementation "SBCL"
                             :supported-targets
                             (list (list :implementation "SBCL"
@@ -23,22 +23,22 @@
                             :implementation-specific-features
                             '("custom runtime feature"))
                       :governance
-                      (list :policy-document "docs/src/project/governance.md"
+                      (list :policy-document "docs/src/project/governance.org"
                             :review-ownership ".github/CODEOWNERS"
                             :maintainer-responsibilities
                             '("custom maintainer responsibility")
                             :decision-documents
-                            '("docs/src/project/project-scope.md")
+                            '("docs/src/project/project-scope.org")
                             :release-authority "custom release authority"
                             :continuity-expectation "custom continuity expectation")
                       :release-process
-                      (list :policy-document "docs/src/project/release-process.md"
+                      (list :policy-document "docs/src/project/release-process.org"
                             :release-stage "stable"
                             :checklist '("custom release check")
                             :contract-sync-requirements
                             '("custom sync requirement"))
                       :continuous-integration
-                      (list :policy-document "docs/src/project/release-process.md"
+                      (list :policy-document "docs/src/project/release-process.org"
                             :provider "github-actions"
                             :workflow-path ".github/workflows/ci.yml"
                             :job-name "nix"
@@ -73,7 +73,7 @@
                                   :summary "custom capability summary"
                                   :public-apis '("custom-api")
                                   :quality-gates '("custom-gate")
-                                  :documentation '("CUSTOM.md")))
+                                  :documentation '("CUSTOM.org")))
                       :environment '("CUSTOM_ENV")
                       :options
                       (list (list :name "--custom"
@@ -97,7 +97,7 @@
                                   :install-command '("custom" "install")
                                   :run-command '("custom" "run")
                                   :scope "custom scope"
-                                  :references '("CUSTOM.md")))
+                                  :references '("CUSTOM.org")))
                       :mutation-operators
                       (list (list :name :custom-mutator
                                   :description "custom mutation operator"))))
@@ -126,7 +126,7 @@
       (expect output :to-contain "\"status\":\"implemented\"")
       (expect output :to-contain "\"summary\":\"custom capability summary\"")
       (expect output :to-contain "\"publicApis\":[\"custom-api\"]")
-      (expect output :to-contain "\"documentation\":[\"CUSTOM.md\"]")
+      (expect output :to-contain "\"documentation\":[\"CUSTOM.org\"]")
       (expect output :to-contain "\"--custom\"")
       (expect output :not :to-contain "\"aliases\":")
       (expect output :to-contain "\"valueKind\":\"custom-value\"")
@@ -162,7 +162,7 @@
            (ci (getf metadata :continuous-integration)))
       (expect (getf metadata :schema-version) :to-be 23)
       (expect ci :not :to-be nil)
-      (expect (getf ci :policy-document) :to-equal "docs/src/project/release-process.md")
+      (expect (getf ci :policy-document) :to-equal "docs/src/project/release-process.org")
       (expect (getf ci :provider) :to-equal "github-actions")
       (expect (getf ci :workflow-path) :to-equal ".github/workflows/ci.yml")
       (expect (getf ci :job-name) :to-equal "check")
@@ -403,7 +403,7 @@
   (it "keeps distribution channel metadata synchronized with README and flake packaging"
     (let* ((metadata (cl-weave/metadata:framework-metadata))
            (channels (getf metadata :distribution-channels))
-           (readme (read-text-file (merge-pathnames #P"README.md" (asdf:system-source-directory "cl-weave"))))
+           (readme (read-text-file (merge-pathnames #P"README.org" (asdf:system-source-directory "cl-weave"))))
            (flake (read-text-file (merge-pathnames #P"flake.nix" (asdf:system-source-directory "cl-weave"))))
            (source-channel
              (find-metadata-entry :name "source-self-test" channels))
@@ -462,27 +462,27 @@
            (channels (getf metadata :distribution-channels))
            (readme (normalize-markdown-text
                     (read-text-file
-                     (merge-pathnames #P"docs/src/index.md"
+                     (merge-pathnames #P"docs/src/index.org"
                                       (asdf:system-source-directory "cl-weave")))))
            (distribution-document-raw
              (read-text-file
-              (merge-pathnames #P"docs/src/project/distribution-policy.md"
+              (merge-pathnames #P"docs/src/project/distribution-policy.org"
                                (asdf:system-source-directory "cl-weave"))))
            (distribution-document (normalize-markdown-text
                                    distribution-document-raw)))
       (expect (getf metadata :policy-documents)
-              :to-contain "docs/src/project/distribution-policy.md")
-      (expect readme :to-contain "docs/src/project/distribution-policy.md")
-      (expect distribution-document :to-contain "# Distribution Policy")
+              :to-contain "docs/src/project/distribution-policy.org")
+      (expect readme :to-contain "docs/src/project/distribution-policy.org")
+      (expect distribution-document :to-contain "#+TITLE: Distribution Policy")
       (expect distribution-document :to-contain "distributionChannels")
-      (expect distribution-document :to-contain "README.md")
+      (expect distribution-document :to-contain "README.org")
       (expect distribution-document :to-contain "flake.nix")
       (expect distribution-document :to-contain "SBOMs")
       (expect distribution-document :to-contain "provenance attestations")
       (dolist (channel channels)
         (expect distribution-document :to-contain (getf channel :name))
         (dolist (reference (getf channel :references))
-          (unless (string= reference "docs/src/project/distribution-policy.md")
+          (unless (string= reference "docs/src/project/distribution-policy.org")
             (expect distribution-document :to-contain reference)))
         (unless (null (getf channel :install-command))
           (expect (markdown-contains-command-p distribution-document-raw

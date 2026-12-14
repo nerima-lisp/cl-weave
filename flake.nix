@@ -4,7 +4,12 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     cl-nix-forge = {
-      url = "github:nerima-lisp/cl-nix-forge/v0.5.0";
+      url = "github:nerima-lisp/cl-nix-forge/v0.8.0";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.orgsite.follows = "orgsite";
+    };
+    orgsite = {
+      url = "github:nerima-lisp/orgsite/v0.1.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     paredit-cli = {
@@ -23,6 +28,7 @@
       self,
       nixpkgs,
       cl-nix-forge,
+      orgsite,
       paredit-cli,
       treefmt-nix,
     }:
@@ -53,7 +59,7 @@
       asd = ./cl-weave.asd;
       root = ./.;
       sourceInclude = [
-        ./README.md
+        ./README.org
         ./LICENSE
         ./flake.nix
         ./.github
@@ -65,12 +71,8 @@
       };
       timeoutSeconds = 600;
       docs = {
-        root = ./.;
-        fileset = lib.fileset.unions [
-          ./docs/mkdocs.yml
-          ./docs/src
-        ];
-        mkdocsYmlName = "docs/mkdocs.yml";
+        root = ./docs;
+        orgsite = orgsite;
       };
       treefmt.evalModule = treefmt-nix.lib.evalModule;
       devShellPackages = ctx: [

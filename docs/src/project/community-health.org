@@ -1,0 +1,18 @@
+#+TITLE: Community Health
+=cl-weave= keeps its GitHub intake surfaces intentionally small and aligned with the project policy documents. Use the templates under =.github/= as the default entrypoints for bugs, feature proposals, and pull requests.
+
+* Intake Surfaces
+- Bug reports use [[https://github.com/nerima-lisp/cl-weave/blob/main/.github/ISSUE_TEMPLATE/bug_report.md][.github/ISSUE_TEMPLATE/bug_report.md]] and must include =Summary=, =Reproduction=, =Expected Behavior=, =Actual Behavior=, =Validation=, and =Additional Context=.
+- Feature requests use [[https://github.com/nerima-lisp/cl-weave/blob/main/.github/ISSUE_TEMPLATE/feature_request.md][.github/ISSUE_TEMPLATE/feature_request.md]] and must include =Problem=, =Proposed Change=, =Validation Plan=, =Scope Check=, and =Public Surface Notes=.
+- Pull requests use [[https://github.com/nerima-lisp/cl-weave/blob/main/.github/pull_request_template.md][.github/pull_request_template.md]] and must include =Summary=, =Validation=, =Public Surface Impact=, and =Follow-up Risk=.
+- Issue chooser routing lives in [[https://github.com/nerima-lisp/cl-weave/blob/main/.github/ISSUE_TEMPLATE/config.yml][.github/ISSUE_TEMPLATE/config.yml]] and should keep support, security, and reproduction guidance pointed at canonical policy documents.
+- Review ownership lives in [[https://github.com/nerima-lisp/cl-weave/blob/main/.github/CODEOWNERS][.github/CODEOWNERS]] and is the default routing source for repository-wide review responsibility.
+
+* Canonical References
+- Bug intake is anchored to [[file:issue-reporting.org][docs/src/project/issue-reporting.org]].
+- Feature intake is anchored to [[file:project-scope.org][docs/src/project/project-scope.org]] and [[file:support-policy.org][docs/src/project/support-policy.org]].
+- Security-sensitive reports are anchored to [[https://github.com/nerima-lisp/cl-weave/security/advisories/new][private GitHub security advisories]].
+- Pull request intake is anchored to [[file:pull-request-template.org][docs/src/project/pull-request-template.org]].
+- Review ownership and process authority are anchored to [[file:governance.org][docs/src/project/governance.org]].
+
+Keep these files synchronized with =cl-weave metadata= so contributors can find the same intake contract without scraping GitHub UI state.

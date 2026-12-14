@@ -235,7 +235,7 @@ expect NIL there (see src/cli-image.lisp's own #-sbcl branch)."
   (labels ((tight-punctuation-p (character)
              (member character '(#\, #\. #\: #\; #\) #\]))))
     (let* ((collapsed (string-trim '(#\Space)
-                                   (collapse-normalized-text text '(#\`)))))
+                                   (collapse-normalized-text text '(#\= #\~)))))
       (with-output-to-string (stream)
         (loop for index from 0 below (length collapsed)
               for character = (char collapsed index)
@@ -264,7 +264,7 @@ expect NIL there (see src/cli-image.lisp's own #-sbcl branch)."
          (append initargs (list :elapsed-internal-time 0))))
 
 (defun normalize-command-document-text (text)
-  (collapse-normalized-text text '(#\`)))
+  (collapse-normalized-text text '(#\= #\~)))
 
 (defun split-normalized-words (text)
   (remove ""
