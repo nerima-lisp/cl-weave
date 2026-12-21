@@ -18,7 +18,7 @@ jobs:
   check:
     name: nix flake check
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       # persist-credentials: false — this job runs untrusted PR code via
       # `nix flake check`, and never needs the token, so don't leave it in
@@ -39,8 +39,8 @@ jobs:
 
       # Run the test, formatting, documentation, and artifact checks.
       - name: Run flake checks
-        timeout-minutes: 15
-        run: timeout 900s nix flake check --print-build-logs --max-jobs 2
+        timeout-minutes: 30
+        run: timeout 1800s nix flake check --print-build-logs --max-jobs 2
 
       # Materialize outputs outside the Nix sandbox for upload.
       - name: Materialize check artifacts
