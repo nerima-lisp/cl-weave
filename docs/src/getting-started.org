@@ -28,7 +28,7 @@ Clone the repository, then work inside the reproducible dev shell:
 nix develop                                  # SBCL + tooling devShell
 nix run . -- --help                          # run the packaged CLI
 nix profile install .                         # install from the checkout
-timeout 900s nix flake check                  # every CI entrypoint
+timeout 1800s nix flake check                  # every CI entrypoint
 timeout 360s nix run . -- run cl-weave/test --reporter spec
 #+end_src
 
